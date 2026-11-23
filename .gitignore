@@ -1,0 +1,4 @@
+private/
+test/
+node_modules/
+*.log
