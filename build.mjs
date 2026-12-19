@@ -14,7 +14,7 @@ const ITER = 600000;
 /* ---------- 1. assemble the readable planner ---------- */
 function assemble() {
   let s = read("private/source.html").replace(/\r\n/g, "\n");
-  const css = read("private/cove.css"), js = read("private/cove.js"), parts = read("private/parts.html");
+  const css = read("private/cove.css") + "\n" + read("private/campus.css"), js = read("private/cove.js") + "\n" + read("private/campus.js"), parts = read("private/parts.html");
   const part = name => { const m = new RegExp(`<!--@@${name}-->([\\s\\S]*?)(?=<!--@@|$)`).exec(parts); if (!m) throw new Error("missing part " + name); return m[1]; };
   const swap = (label, find, repl) => {
     const isRe = find instanceof RegExp;
@@ -52,10 +52,17 @@ function assemble() {
     `$("#tblWrap").hidden=F.view!=="table"; $("#tlView").hidden=F.view!=="timeline"; $("#cvCards").hidden=F.view!=="cards";`);
   swap("cards render", `if(F.view==="timeline"){ renderTimeline(list); return; }`, `if(F.view==="cards"){ cvRenderCards(list); return; } if(F.view==="timeline"){ renderTimeline(list); return; }`);
   swap("hec seed", "var GST={};", 'var GST={hec:{status:"Done"}};');
-  swap("backup", "ambition:AMB}; }", "ambition:AMB,cove:CV}; }");
+  swap("backup", "ambition:AMB}; }", "ambition:AMB,cove:CV,campus:CAMP}; }");
   swap("restore", "if(v.ambition&&Array.isArray(v.ambition.plans)){ AMB=v.ambition; ambStore.save(AMB); renderAmbition(); }",
-    "if(v.ambition&&Array.isArray(v.ambition.plans)){ AMB=v.ambition; ambStore.save(AMB); renderAmbition(); }\n    if(v.cove&&typeof v.cove===\"object\"){ cvRestore(v.cove); }");
-  swap("cove js + boot", /\n  localLoad\(\); bootV2\(\); bootV3\(\);[^\n]*/, m => "\n" + js + m + " cvBoot();");
+    "if(v.ambition&&Array.isArray(v.ambition.plans)){ AMB=v.ambition; ambStore.save(AMB); renderAmbition(); }\n    if(v.cove&&typeof v.cove===\"object\"){ cvRestore(v.cove); }\n    if(v.campus&&typeof v.campus===\"object\"){ campRestore(v.campus); }");
+
+  swap("campus drawer", "h+=classHTML(r);", "h+=cvUniHTML(r);h+=classHTML(r);");
+  swap("campus apps button", String.raw`<td><div class="action-buttons"><button class="btn sm" type="button" data-edit="'+i+'">Edit</button>`, String.raw`<td><div class="action-buttons"><button class="btn sm" type="button" data-cvuni="'+i+'">Campus</button><button class="btn sm" type="button" data-edit="'+i+'">Edit</button>`);
+  swap("campus app rowid", "APPS.push({program:r.name,", "APPS.push({rowId:r.id,program:r.name,");
+  swap("campus app edit keeps rowid", "else APPS[editIdx]=a;", "else { a.rowId=APPS[editIdx].rowId; APPS[editIdx]=a; }");
+  swap("campus export", "DLREF.save({filename:name,data:JSON.stringify(snapshot(),null,2)}).catch(function(){});",
+    "campSnap(snapshot()).then(function(s){ return DLREF.save({filename:name,data:JSON.stringify(s,null,2)}); }).catch(function(){});");
+  swap("cove js + boot", /\n  localLoad\(\); bootV2\(\); bootV3\(\);[^\n]*/, m => "\n" + js + m + " cvBoot(); campusBoot();");
   swap("downloads off claude", /\n    window\.claude\.use\("downloads"\)\.then\(function\(dl\)\{\n      if\(!dl\) return;/,
     `\n  }\n  {\n    (window.claude&&typeof window.claude.use==="function"?window.claude.use("downloads"):Promise.resolve(null)).then(function(dl){\n      dl=dl||DL_SHIM;`);
   return s;
