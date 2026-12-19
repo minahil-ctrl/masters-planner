@@ -17,6 +17,11 @@ for (const [label, pass] of [["exactly as typed", typed], ["without spaces at th
     const kek = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: d(w.salt), iterations: w.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
     await crypto.subtle.decrypt({ name: "AES-GCM", iv: d(w.iv) }, kek, d(w.ct));
     console.log(`\nMATCH: that passphrase (${label}) opens the lock. Length ${pass.length} characters.`);
+    const notes = [];
+    if (pass !== pass.trim()) notes.push("it has a SPACE at the start or end, which you must also type on the website");
+    if (/[^\x20-\x7e]/.test(pass)) notes.push("it has non-English or special characters (accents, curly quotes and so on), which can type differently in a browser");
+    if (/[A-Z]/.test(pass)) notes.push("it has capital letters, so check Caps Lock");
+    console.log(notes.length ? "Heads up: " + notes.join("; ") + "." : "No hidden characters: just plain letters, numbers and symbols.");
     console.log("If the website still refuses it, tell me, because then the problem is the page and not the passphrase.");
     process.exit(0);
   } catch { /* try the next variant */ }
