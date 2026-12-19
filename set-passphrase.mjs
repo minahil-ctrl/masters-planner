@@ -5,7 +5,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { wrapKey } from "./build.mjs";
 
+import { createInterface } from "node:readline/promises";
+const SHOW = process.argv.includes("--show");   // visible typing: what you see is exactly what is saved
+
 function ask(q) {
+  if (SHOW) { const rl = createInterface({ input: process.stdin, output: process.stdout }); return rl.question(q).then(v => { rl.close(); return v; }); }
   return new Promise(res => {
     process.stdout.write(q);
     const stdin = process.stdin; let buf = "";
